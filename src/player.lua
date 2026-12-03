@@ -66,8 +66,7 @@ function Player:update(dt, particles)
         self.y = self.y + self.speed * moveY * dt
     end
 
-    if self.x > love.graphics.getWidth() then self.x = -self.width end
-    if self.x + self.width < 0 then self.x = love.graphics.getWidth() end
+    self.x = math.max(0, math.min(self.x, love.graphics.getWidth() - self.width))
     if self.y < 0 then self.y = 0 end
     if self.y + self.height > love.graphics.getHeight() then self.y = love.graphics.getHeight() - self.height end
 

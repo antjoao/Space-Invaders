@@ -234,8 +234,8 @@ function love.update(dt)
 
     local px, py = game.player.x + game.player.width/2, game.player.y + game.player.height/2
     for i = #game.enemyBullets, 1, -1 do
-        local b = game.enemyBullets[i]; local bx, by = b.x + b.width/2, b.y + b.height/2
-        if utils.checkCircleCollision(bx, by, 2, px, py, game.player.width/2 - 5) then
+        local b = game.enemyBullets[i]
+        if utils.checkCollision(b.x, b.y, b.width, b.height, game.player.x, game.player.y, game.player.width, game.player.height) then
             table.remove(game.enemyBullets, i)
             if game.player:takeDamage() then triggerScreenShake(8, 0.3); triggerDamageFlash(); if game.player.lives <= 0 then playerDied() end end
         end
