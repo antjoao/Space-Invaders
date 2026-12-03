@@ -1,4 +1,5 @@
 local utils = {}
+local fonts = {}
 
 function utils.checkCollision(x1, y1, w1, h1, x2, y2, w2, h2)
     return x1 < x2 + w2 and x2 < x1 + w1 and y1 < y2 + h2 and y2 < y1 + h1
@@ -9,6 +10,11 @@ function utils.checkCircleCollision(x1, y1, r1, x2, y2, r2)
     local dy = y1 - y2
     local dist = math.sqrt(dx * dx + dy * dy)
     return dist < (r1 + r2)
+end
+
+function utils.getFont(size)
+    if not fonts[size] then fonts[size] = love.graphics.newFont(size) end
+    return fonts[size]
 end
 
 function utils.normalize(x, y)
