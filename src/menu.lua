@@ -1,4 +1,5 @@
 local Menu = {}
+local utils = require("src.utils")
 
 local options = { "Jogar (Normal)", "Jogar (Hardcore)", "Loja", "Conquistas", "Sair" }
 local selected = 1
@@ -17,7 +18,7 @@ function Menu.draw()
 
     if state == "main" then
         local title = "SPACE INVADERS"
-        love.graphics.setFont(love.graphics.newFont(30))
+        love.graphics.setFont(utils.getFont(30))
         local tw = love.graphics.getFont():getWidth(title)
         love.graphics.setBlendMode("add")
         love.graphics.setColor(0, 1, 1, 0.5)
@@ -26,7 +27,7 @@ function Menu.draw()
         love.graphics.setColor(1, 1, 1, 1)
         love.graphics.print(title, (love.graphics.getWidth() - tw) / 2, 100)
         
-        love.graphics.setFont(love.graphics.newFont(12))
+        love.graphics.setFont(utils.getFont(12))
         love.graphics.setColor(0.5, 0.5, 0.5, 1)
         local sub = "Remake em Lua + LOVE"
         love.graphics.print(sub, (love.graphics.getWidth() - love.graphics.getFont():getWidth(sub)) / 2, 140)
@@ -34,11 +35,11 @@ function Menu.draw()
         -- Mostra as moedas
         local coins = require("src.shop").getCoins()
         love.graphics.setColor(1, 0.8, 0, 1)
-        love.graphics.setFont(love.graphics.newFont(14))
+        love.graphics.setFont(utils.getFont(14))
         local coinText = "Moedas: " .. coins
         love.graphics.print(coinText, (love.graphics.getWidth() - love.graphics.getFont():getWidth(coinText)) / 2, 180)
 
-        love.graphics.setFont(love.graphics.newFont(16))
+        love.graphics.setFont(utils.getFont(16))
         local startY = 240
         for i, opt in ipairs(options) do
             local color = (i == selected) and {0, 1, 1, 1} or {0.5, 0.5, 0.5, 1}
@@ -52,13 +53,13 @@ function Menu.draw()
         end
         
         love.graphics.setColor(0.4, 0.4, 0.4, 1)
-        love.graphics.setFont(love.graphics.newFont(12))
+        love.graphics.setFont(utils.getFont(12))
         love.graphics.print("Use as setas e Enter", 20, 560)
 
     elseif state == "achievements" then
         require("src.achievements").drawList()
         love.graphics.setColor(1, 1, 1, 1)
-        love.graphics.setFont(love.graphics.newFont(12))
+        love.graphics.setFont(utils.getFont(12))
         love.graphics.print("Pressione ESC ou Enter para voltar", 20, 560)
 
     elseif state == "shop" then
