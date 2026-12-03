@@ -4,7 +4,7 @@
 
 Um remake moderno e turbinado do clássico **Space Invaders**, construído do zero em **Lua** com o framework **LÖVE 2D**. 
 
-Esqueça o jogo lento dos anos 70. Aqui você tem dash, boss fights, explosões de partículas, efeito de tela de tubo (CRT), loja de melhorias e um placar online global.
+Esqueça o jogo lento dos anos 70. Aqui você tem dash, boss fights, explosões de partículas, efeito de tela de tubo (CRT), loja de melhorias e placares locais e online.
 
 ---
 
@@ -23,7 +23,7 @@ Esqueça o jogo lento dos anos 70. Aqui você tem dash, boss fights, explosões 
    ```
 
 ### Requisitos do Placar Online (Opcional)
-Para o placar online funcionar, você precisa rodar o servidor Python que acompanha o projeto:
+Por padrão, o cliente usa um servidor local e o servidor escuta apenas em `127.0.0.1`. Para compartilhar o placar entre jogadores, hospede uma instância acessível e configure o endereço do cliente em `src/network.lua` e o bind do servidor em `server.py`:
 ```bash
 # Em outro terminal
 python3 server.py
@@ -36,7 +36,7 @@ python3 server.py
 | Ação | Tecla |
 | :--- | :--- |
 | **Mover** | `W` `A` `S` `D` ou Setas Direcionais |
-| **Atirar** | `Espaço` |
+| **Atirar** | Segure `Espaço` |
 | **Dash (Esquiva)** | `Shift` (Esquerdo ou Direito) |
 | **Pausar / Voltar ao Menu** | `Esc` |
 
@@ -57,9 +57,18 @@ python3 server.py
   - Vida Extra (começa com 4 vidas).
   - Dash Rápido (recarga pela metade).
   - Tiro Triplo Permanente (seu tiro base já vira o triplo).
-- **Conquistas:** Desbloqueie 7 conquistas (ex: "Mate 100 aliens", "Derrote o Boss") que ficam salvas no seu perfil.
+- **Conquistas:** Desbloqueie 5 conquistas (ex: "Mate 100 aliens", "Derrote o Boss") que ficam salvas no seu perfil.
+- **Placar competitivo:** Os rankings locais e online são separados entre Normal e Hardcore; melhorias da loja continuam permitidas em ambos.
 - **Game Feel:** A tela treme, os tiros congelam o tempo por microssegundos (hit stop) e explosões de partículas deixam o combate com peso.
 - **Visual Retrô:** Filtro CRT (linhas de TV antiga, vinheta e curvatura de tela) que pode ser ligado/desligado.
+
+## Testes
+
+Instale as dependências de desenvolvimento e rode a suíte:
+```bash
+python3 -m pip install -r requirements-dev.txt
+python3 -m pytest
+```
 
 ---
 
