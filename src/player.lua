@@ -8,9 +8,10 @@ Player.__index = Player
 
 function Player.new()
     local self = setmetatable({}, Player)
-    self.x, self.y = 200, 500
     self.speed = 250
-    self.width, self.height = 40, 20
+    self.width, self.height = 38, 42
+    self.x = (love.graphics.getWidth() - self.width) / 2
+    self.y = love.graphics.getHeight() - 100
     self.image = love.graphics.newImage("assets/ship.png")
     self.bullets = {}
 
@@ -122,10 +123,10 @@ function Player:stopSounds() if self.soundThruster:isPlaying() then self.soundTh
 function Player:draw()
     -- NOVO: Efeito de Glow Neon
     love.graphics.setBlendMode("add")
-    love.graphics.setColor(0, 0.5, 1, 0.3) -- Azul brilhante
+    love.graphics.setColor(0, 0.5, 1, 0.3)
     for i = 1, 3 do
-        love.graphics.draw(self.image, self.x - i, self.y - i, 0, 1 + i*0.05, 1 + i*0.05)
-        love.graphics.draw(self.image, self.x + i, self.y + i, 0, 1 + i*0.05, 1 + i*0.05)
+        love.graphics.draw(self.image, self.x - 16 - i, self.y - 14 - i, 0, 1 + i*0.05, 1 + i*0.05)
+        love.graphics.draw(self.image, self.x - 16 + i, self.y - 14 + i, 0, 1 + i*0.05, 1 + i*0.05)
     end
     love.graphics.setBlendMode("alpha")
 
@@ -135,7 +136,7 @@ function Player:draw()
         love.graphics.setColor(1, 1, 1, 1)
     end
     
-    love.graphics.draw(self.image, self.x, self.y)
+    love.graphics.draw(self.image, self.x - 16, self.y - 14)
     love.graphics.setColor(1, 1, 1, 1)
 
     if self.shieldTimer > 0 then
