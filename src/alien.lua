@@ -10,7 +10,8 @@ function Alien.new(x, y, isBoss)
     self.isBoss = isBoss or false
     
     if self.isBoss then
-        self.width, self.height = 120, 60
+        self.width, self.height = 165, 84
+        self.drawScale, self.imageOffsetY = 3, 42
         self.speed = 20
         self.hp, self.maxHp = 150, 150
         self.scoreValue = 1000
@@ -19,7 +20,8 @@ function Alien.new(x, y, isBoss)
         self.summonTimer = 4.0
         self.lastPhase = 1 -- NOVO: Controle de fases do diálogo
     else
-        self.width, self.height = 40, 20
+        self.width, self.height = 55, 28
+        self.drawScale, self.imageOffsetY = 1, 14
         self.speed = 100
         self.hp, self.maxHp = 1, 1
         self.scoreValue = 10
@@ -51,14 +53,14 @@ function Alien:spawnBullet()
         local bullets = {}
         local centerX = self.x + self.width / 2; local bottomY = self.y + self.height
         for i = -1, 1 do
-            local b = Bullet.new(centerX + (i * 25), bottomY, 200, {1, 0, 0, 1}, true)
+            local b = Bullet.new(centerX + (i * 25) - 2, bottomY, 200, {1, 0, 0, 1}, true)
             b.vx = i * 100; table.insert(bullets, b)
         end
         self.soundShoot:clone():play()
         return bullets
     else
         self.soundShoot:clone():play()
-        return { Bullet.new(self.x + self.width / 2, self.y + self.height, 250, {1, 0, 0, 1}, true) }
+        return { Bullet.new(self.x + self.width / 2 - 2, self.y + self.height, 250, {1, 0, 0, 1}, true) }
     end
 end
 
@@ -86,19 +88,19 @@ function Alien:draw()
     love.graphics.setBlendMode("add")
     if self.isBoss then
         love.graphics.setColor(1, 0, 0, 0.4)
-        for i = 1, 4 do love.graphics.draw(self.image, self.x - i*2, self.y - i*2, 0, 3 + i*0.1, 3 + i*0.1) end
+        for i = 1, 4 do love.graphics.draw(self.image, self.x - i*2, self.y - self.imageOffsetY - i*2, 0, 3 + i*0.1, 3 + i*0.1) end
     else
         love.graphics.setColor(0.8, 0, 1, 0.4)
-        for i = 1, 3 do love.graphics.draw(self.image, self.x - i, self.y - i, 0, 1 + i*0.1, 1 + i*0.1) end
+        for i = 1, 3 do love.graphics.draw(self.image, self.x - i, self.y - self.imageOffsetY - i, 0, 1 + i*0.1, 1 + i*0.1) end
     end
     love.graphics.setBlendMode("alpha")
 
     if self.isBoss then
         love.graphics.setColor(1, 0.2, 0.2, 1)
-        love.graphics.draw(self.image, self.x, self.y, 0, 3, 3)
+        love.graphics.draw(self.image, self.x, self.y - self.imageOffsetY, 0, self.drawScale, self.drawScale)
     else
         love.graphics.setColor(1, 1, 1, 1)
-        love.graphics.draw(self.image, self.x, self.y)
+        love.graphics.draw(self.image, self.x, self.y - self.imageOffsetY)
     end
     love.graphics.setColor(1, 1, 1, 1)
 end
