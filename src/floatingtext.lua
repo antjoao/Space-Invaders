@@ -1,4 +1,5 @@
 local FloatingText = {}
+local utils = require("src.utils")
 FloatingText.__index = FloatingText
 
 function FloatingText.new(x, y, text, color)
@@ -25,7 +26,7 @@ end
 function FloatingText:draw()
     local alpha = self.life / self.maxLife
     love.graphics.setColor(self.color[1], self.color[2], self.color[3], alpha)
-    love.graphics.setFont(love.graphics.newFont(14))
+    love.graphics.setFont(utils.getFont(14))
     love.graphics.print(self.text, self.x, self.y)
     love.graphics.setColor(1, 1, 1, 1)
 end
