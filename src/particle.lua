@@ -32,8 +32,9 @@ function Particle:update(dt)
     self.x = self.x + self.vx * dt
     self.y = self.y + self.vy * dt
     self.life = self.life - dt
-    self.vx = self.vx * 0.95
-    self.vy = self.vy * 0.95
+    local drag = 0.95 ^ (dt * 60)
+    self.vx = self.vx * drag
+    self.vy = self.vy * drag
     
     if self.life <= 0 then
         self.dead = true
