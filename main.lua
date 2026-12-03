@@ -17,7 +17,8 @@ local game = {
     wave = 1, aliensKilledThisWave = 0, aliensPerWave = 15, bossActive = false, waveTransitionTimer = 0,
     screenShakeTimer = 0, screenShakeIntensity = 0, hitStopTimer = 0, damageFlashTimer = 0,
     sessionKills = 0, sessionBossKills = 0,
-    playerName = "", topScores = {}, scoresLoaded = false, nameSubmitted = false,
+    playerName = "", topScores = {}, scoresLoaded = false, scoresError = false,
+    scoreSubmitStatus = nil, nameSubmitted = false,
     crtShader = nil, canvas = nil,
 
     fadeAlpha = 0, fadeState = "none", fadeCallback = nil,
@@ -41,23 +42,41 @@ local function triggerScreenShake(intensity, duration) game.screenShakeIntensity
 local function triggerHitStop(duration) game.hitStopTimer = duration end
 local function triggerDamageFlash() game.damageFlashTimer = 0.15 end
 
-local function saveLocalScore(name, score)
+local function saveLocalScore(name, score, mode)
     local file = "local_scores.txt"
     local content = love.filesystem.getInfo(file) and love.filesystem.read(file) or ""
     local scores = {}
-    for n, s in content:gmatch("(.-);(%d+)") do table.insert(scores, {name = n, score = tonumber(s)}) end
-    table.insert(scores, {name = name, score = score})
+    for line in content:gmatch("[^\r\n]+") do
+        local n, s, savedMode = line:match("^(.-);(%d+);([%w]+)$")
+        if not n then n, s = line:match("^(.-);(%d+)$"); savedMode = "normal" end
+        if n and (savedMode == "normal" or savedMode == "hardcore") then
+            table.insert(scores, {name = n, score = tonumber(s), mode = savedMode})
+        end
+    end
+    table.insert(scores, {name = name, score = score, mode = mode})
     table.sort(scores, function(a, b) return a.score > b.score end)
     local newContent = ""
-    for i = 1, math.min(5, #scores) do newContent = newContent .. scores[i].name .. ";" .. scores[i].score .. "\n" end
+    local savedPerMode = {normal = 0, hardcore = 0}
+    for _, entry in ipairs(scores) do
+        if savedPerMode[entry.mode] < 5 then
+            newContent = newContent .. entry.name .. ";" .. entry.score .. ";" .. entry.mode .. "\n"
+            savedPerMode[entry.mode] = savedPerMode[entry.mode] + 1
+        end
+    end
     love.filesystem.write(file, newContent)
 end
 
-local function loadLocalScores()
+local function loadLocalScores(mode)
     local file = "local_scores.txt"
     game.localScores = {}
     if love.filesystem.getInfo(file) then
-        for n, s in love.filesystem.read(file):gmatch("(.-);(%d+)") do table.insert(game.localScores, {name = n, score = tonumber(s)}) end
+        for line in love.filesystem.read(file):gmatch("[^\r\n]+") do
+            local name, score, savedMode = line:match("^(.-);(%d+);([%w]+)$")
+            if not name then name, score = line:match("^(.-);(%d+)$"); savedMode = "normal" end
+            if name and savedMode == mode then
+                table.insert(game.localScores, {name = name, score = tonumber(score)})
+            end
+        end
     end
 end
 
@@ -68,11 +87,12 @@ local function startWave(waveNumber)
     local speedMult = game.isHardcore and 1.5 or 1.0
     if game.wave % 3 == 0 then
         game.bossActive = true; game.spawnRate = 999
-        local boss = Alien.new((love.graphics.getWidth() - 120) / 2, -150, true)
+        local boss = Alien.new(0, -150, true)
+        boss.x = (love.graphics.getWidth() - boss.width) / 2
         if game.isHardcore then boss.hp = 300; boss.maxHp = 300 end
         table.insert(game.aliens, boss)
         for i = 1, 4 do 
-            local a = Alien.new(math.random(50, love.graphics.getWidth() - 90), -50 - (i * 30), false)
+            local a = Alien.new(math.random(50, love.graphics.getWidth() - 55), -50 - (i * 30), false)
             a.speed = a.speed * speedMult
             table.insert(game.aliens, a) 
         end
@@ -85,21 +105,39 @@ end
 
 function love.load()
     love.graphics.setDefaultFilter("nearest", "nearest"); love.audio.setVolume(0.5)
-    game.player = Player.new(); game.font = love.graphics.newFont(16); game.smallFont = love.graphics.newFont(12); game.bigFont = love.graphics.newFont(24)
+    game.player = Player.new(); game.font = utils.getFont(16); game.smallFont = utils.getFont(12); game.bigFont = utils.getFont(24)
     game.soundExplosion = utils.generateSound("noise", 0, 0.3, 0.5)
-    network.onScoresReceived = function(scores) game.topScores = scores; game.scoresLoaded = true end
-    network.fetchScores(); createStars(); Achievements.load(); Shop.load(); loadLocalScores()
+    network.onScoresReceived = function(scores, err, mode)
+        local currentMode = game.isHardcore and "hardcore" or "normal"
+        if mode == currentMode then
+            game.topScores = scores
+            game.scoresError = err ~= nil
+            game.scoresLoaded = true
+        end
+    end
+    network.onScoreSubmitted = function(success, mode)
+        if game.scoreSubmitMode == mode then
+            game.scoreSubmitStatus = success and "SCORE ENVIADO" or "ERRO AO ENVIAR SCORE"
+        end
+        if success then network.fetchScores(mode) end
+    end
+    network.fetchScores("normal"); createStars(); Achievements.load(); Shop.load(); loadLocalScores("normal")
     game.canvas = love.graphics.newCanvas(love.graphics.getWidth(), love.graphics.getHeight()); game.canvas:setFilter("nearest", "nearest")
     local success, shader = pcall(love.graphics.newShader, "shaders/crt.fs")
     if success then game.crtShader = shader; game.crtShader:send("screenSize", {love.graphics.getWidth(), love.graphics.getHeight()}) end
 end
 
 local function resetGame()
+    game.player:stopSounds()
     game.player = Player.new(); if game.isHardcore then game.player.lives = 1 end
     game.aliens = {}; game.enemyBullets = {}; game.particles = {}; game.powerups = {}; game.floatingTexts = {}; game.coins = {}
     game.defeated = 0; game.score = 0; game.state = "playing"; game.nameSubmitted = false; game.sessionKills = 0; game.sessionBossKills = 0
-    game.continueTimer = 0
+    game.continueTimer = 0; game.waveTransitionTimer = 0; game.scoreSubmitStatus = nil; game.scoreSubmitMode = nil
+    game.topScores = {}; game.scoresLoaded = false; game.scoresError = false
     startWave(1)
+    local mode = game.isHardcore and "hardcore" or "normal"
+    network.fetchScores(mode)
+    loadLocalScores(mode)
 end
 
 local function backToMenu() 
@@ -109,6 +147,7 @@ local function backToMenu()
 end
 
 local function playerDied()
+    game.player:stopSounds()
     -- Se tiver moedas suficientes, abre a tela de Continue
     if Shop.getCoins() >= game.continueCost then
         game.state = "continue"
@@ -135,6 +174,7 @@ local function doContinue()
 end
 
 function love.update(dt)
+    dt = math.min(dt, 1 / 30)
     network.update(); Achievements.update(dt); Dialogue.update(dt); Shop.update(dt)
     
     if game.state == "continue" then
@@ -166,6 +206,7 @@ function love.update(dt)
     if game.waveTransitionTimer > 0 then game.waveTransitionTimer = game.waveTransitionTimer - dt; if game.waveTransitionTimer <= 0 then startWave(game.wave + 1) end; return end
 
     game.player:update(dt, game.particles)
+    if love.keyboard.isDown("space") then game.player:shoot() end
     for _, star in ipairs(game.stars) do star.y = star.y + star.speed * dt; if star.y > love.graphics.getHeight() then star.y = 0; star.x = math.random(0, love.graphics.getWidth()) end end
     for i = #game.particles, 1, -1 do local p = game.particles[i]; p:update(dt); if p.dead then table.remove(game.particles, i) end end
     for i = #game.floatingTexts, 1, -1 do local ft = game.floatingTexts[i]; ft:update(dt); if ft.dead then table.remove(game.floatingTexts, i) end end
@@ -179,7 +220,7 @@ function love.update(dt)
     if not game.bossActive then
         game.spawnTimer = game.spawnTimer + dt
         if game.spawnTimer >= game.spawnRate then
-            local x = math.random(0, love.graphics.getWidth() - 40); local alien = Alien.new(x, -20, false)
+            local x = math.random(0, love.graphics.getWidth() - 55); local alien = Alien.new(x, -20, false)
             if game.wave > 3 then alien.hp = 2 end; if game.isHardcore then alien.speed = alien.speed * 1.5 end
             table.insert(game.aliens, alien); game.spawnTimer = 0
         end
@@ -188,7 +229,7 @@ function love.update(dt)
     for i = #game.aliens, 1, -1 do
         local alien = game.aliens[i]; local wantsToShoot, wantsToSummon = alien:update(dt)
         if wantsToShoot then local newBullets = alien:spawnBullet(); for _, b in ipairs(newBullets) do table.insert(game.enemyBullets, b) end end
-        if wantsToSummon then for j = 1, 3 do table.insert(game.aliens, Alien.new(math.random(0, love.graphics.getWidth() - 40), -20, false)) end; triggerScreenShake(5, 0.2) end
+        if wantsToSummon then for j = 1, 3 do table.insert(game.aliens, Alien.new(math.random(0, love.graphics.getWidth() - 55), -20, false)) end; triggerScreenShake(5, 0.2) end
         if alien.y > love.graphics.getHeight() then table.remove(game.aliens, i); if not alien.isBoss then game.aliensKilledThisWave = game.aliensKilledThisWave + 1 end end
     end
 
@@ -206,12 +247,12 @@ function love.update(dt)
     end
 
     for i = #game.aliens, 1, -1 do
-        local alien = game.aliens[i]; local alienHit = false
-        local alienCx, alienCy = alien.x + alien.width/2, alien.y + alien.height/2; local alienRadius = alien.width / 2
+        local alien = game.aliens[i]
+        local alienCx, alienCy = alien.x + alien.width/2, alien.y + alien.height/2
         for j = #game.player.bullets, 1, -1 do
             local bullet = game.player.bullets[j]; local bulletCx, bulletCy = bullet.x + bullet.width/2, bullet.y + bullet.height/2
-            if utils.checkCircleCollision(bulletCx, bulletCy, bullet.width/2 + 2, alienCx, alienCy, alienRadius) then
-                local dmg = bullet.damage or 1; table.remove(game.player.bullets, j); alienHit = true; triggerHitStop(0.02)
+            if utils.checkCollision(bullet.x, bullet.y, bullet.width, bullet.height, alien.x, alien.y, alien.width, alien.height) then
+                local dmg = bullet.damage or 1; table.remove(game.player.bullets, j); triggerHitStop(0.02)
                 if alien:takeDamage(dmg) then
                     spawnExplosion(alienCx, alienCy, {0, 1, 1, 1}); table.remove(game.aliens, i); game.defeated = game.defeated + 1
                     game.score = game.score + alien.scoreValue; game.soundExplosion:clone():play()
@@ -232,7 +273,6 @@ function love.update(dt)
         end
     end
 
-    local px, py = game.player.x + game.player.width/2, game.player.y + game.player.height/2
     for i = #game.enemyBullets, 1, -1 do
         local b = game.enemyBullets[i]
         if utils.checkCollision(b.x, b.y, b.width, b.height, game.player.x, game.player.y, game.player.width, game.player.height) then
@@ -243,7 +283,7 @@ function love.update(dt)
 
     for i = #game.aliens, 1, -1 do
         local alien = game.aliens[i]; local alienCx, alienCy = alien.x + alien.width/2, alien.y + alien.height/2
-        if utils.checkCircleCollision(px, py, game.player.width/2 - 5, alienCx, alienCy, alien.width/2) then
+        if utils.checkCollision(game.player.x, game.player.y, game.player.width, game.player.height, alien.x, alien.y, alien.width, alien.height) then
             spawnExplosion(alienCx, alienCy, {0, 1, 1, 1})
             if alien:takeDamage(999) then table.remove(game.aliens, i); if not alien.isBoss then game.aliensKilledThisWave = game.aliensKilledThisWave + 1 end end
             game.soundExplosion:clone():play()
@@ -309,7 +349,9 @@ end
 
 local function drawNameEntry()
     drawOverlay(); utils.drawPixelText("GAME OVER", (love.graphics.getWidth() - 9*4*5)/2, 150, 5, {1, 0, 0, 1})
-    utils.drawPixelText("MELHORES LOCAIS:", (love.graphics.getWidth() - 15*4*2)/2, 210, 2, {0, 1, 1, 1})
+    local modeLabel = game.isHardcore and "HARDCORE" or "NORMAL"
+    local localTitle = "MELHORES " .. modeLabel .. ":"
+    utils.drawPixelText(localTitle, (love.graphics.getWidth() - #localTitle*4*1.5)/2, 210, 1.5, {0, 1, 1, 1})
     for i = 1, math.min(3, #game.localScores) do
         local entry = game.localScores[i]
         utils.drawPixelText(string.format("%d. %s - %d", i, entry.name:upper(), entry.score), (love.graphics.getWidth() - 20*4*1.5)/2, 240 + (i-1)*20, 1.5, {0.8, 0.8, 0.8, 1})
@@ -319,18 +361,26 @@ local function drawNameEntry()
     local boxW, boxH = 240, 40; local boxX = (love.graphics.getWidth() - boxW) / 2; local boxY = 400
     love.graphics.setColor(0.1, 0.1, 0.2, 1); love.graphics.rectangle("fill", boxX, boxY, boxW, boxH, 4)
     love.graphics.setColor(0, 1, 1, 1); love.graphics.rectangle("line", boxX, boxY, boxW, boxH, 4)
-    love.graphics.setFont(love.graphics.newFont(24)); love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.setFont(utils.getFont(24)); love.graphics.setColor(1, 1, 1, 1)
     local nameText = game.playerName .. (math.floor(love.timer.getTime() * 2) % 2 == 0 and "|" or ""); love.graphics.print(nameText, boxX + 15, boxY + 6)
 end
 
 local function drawLeaderboard()
-    drawOverlay(); utils.drawPixelText("TOP 10", (love.graphics.getWidth() - 6*4*5)/2, 80, 5, {0, 1, 0, 1})
+    drawOverlay()
+    local modeLabel = game.isHardcore and "HARDCORE" or "NORMAL"
+    local title = "TOP " .. modeLabel
+    utils.drawPixelText(title, (love.graphics.getWidth() - #title*4*3)/2, 80, 3, {0, 1, 0, 1})
     if not game.scoresLoaded then utils.drawPixelText("CARREGANDO...", 140, 200, 2, {1, 1, 1, 1})
+    elseif game.scoresError then utils.drawPixelText("PLACAR OFFLINE", 130, 200, 2, {1, 0.5, 0, 1})
     else for i, entry in ipairs(game.topScores) do
         local color = (i == 1) and {1, 0.8, 0} or {1, 1, 1}
         utils.drawPixelText(string.format("%02d.%s", i, entry.name:upper()), 80, 140 + (i - 1) * 28, 2, color)
         utils.drawPixelText(string.format("%06d", entry.score), 260, 140 + (i - 1) * 28, 2, color)
     end end
+    if game.scoreSubmitStatus then
+        local color = game.scoreSubmitStatus == "SCORE ENVIADO" and {0, 1, 0, 1} or {1, 0.5, 0, 1}
+        utils.drawPixelText(game.scoreSubmitStatus, 100, 470, 1.5, color)
+    end
     utils.drawPixelText("R PARA JOGAR DE NOVO", (love.graphics.getWidth() - 20*4*1.5)/2, 500, 1.5, {1, 1, 1, 1})
     utils.drawPixelText("ESC PARA VOLTAR AO MENU", (love.graphics.getWidth() - 22*4*1.5)/2, 520, 1.5, {0.7, 0.7, 0.7, 1})
 end
@@ -411,10 +461,11 @@ function love.keypressed(key)
         if key == "return" then 
             if #game.playerName > 0 and not game.nameSubmitted then 
                 game.nameSubmitted = true
-                network.postScore(game.playerName, game.score)
-                saveLocalScore(game.playerName, game.score)
-                loadLocalScores()
-                network.fetchScores()
+                game.scoreSubmitStatus = "ENVIANDO SCORE"
+                game.scoreSubmitMode = game.isHardcore and "hardcore" or "normal"
+                network.postScore(game.playerName, game.score, game.scoreSubmitMode)
+                saveLocalScore(game.playerName, game.score, game.scoreSubmitMode)
+                loadLocalScores(game.scoreSubmitMode)
                 game.state = "gameOver" 
             end
         elseif key == "backspace" then game.playerName = game.playerName:sub(1, -2)
