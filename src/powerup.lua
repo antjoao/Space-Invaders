@@ -52,7 +52,7 @@ function Powerup:draw()
     love.graphics.pop()
     
     love.graphics.setColor(0, 0, 0, 1)
-    love.graphics.setFont(love.graphics.newFont(12))
+    love.graphics.setFont(utils.getFont(12))
     local letter = "?"
     if self.type == "triple_shot" then letter = "T"
     elseif self.type == "shield" then letter = "S"
