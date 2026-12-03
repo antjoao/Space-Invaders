@@ -98,18 +98,18 @@ function Achievements.draw()
         local w = 280; local h = 60; local x = love.graphics.getWidth() - w - 10; local y = 10
         love.graphics.setColor(0.1, 0.1, 0.1, 0.9); love.graphics.rectangle("fill", x, y, w, h, 4)
         love.graphics.setColor(0, 1, 0, 1); love.graphics.rectangle("line", x, y, w, h, 4)
-        love.graphics.setColor(1, 1, 1, 1); love.graphics.setFont(love.graphics.newFont(14)); love.graphics.print("CONQUISTA DESBLOQUEADA!", x + 10, y + 8)
-        love.graphics.setColor(0, 1, 0, 1); love.graphics.setFont(love.graphics.newFont(16)); love.graphics.print(currentPopup.title, x + 10, y + 26)
-        love.graphics.setColor(0.8, 0.8, 0.8, 1); love.graphics.setFont(love.graphics.newFont(12)); love.graphics.print(currentPopup.desc, x + 10, y + 44)
+        love.graphics.setColor(1, 1, 1, 1); love.graphics.setFont(utils.getFont(14)); love.graphics.print("CONQUISTA DESBLOQUEADA!", x + 10, y + 8)
+        love.graphics.setColor(0, 1, 0, 1); love.graphics.setFont(utils.getFont(16)); love.graphics.print(currentPopup.title, x + 10, y + 26)
+        love.graphics.setColor(0.8, 0.8, 0.8, 1); love.graphics.setFont(utils.getFont(12)); love.graphics.print(currentPopup.desc, x + 10, y + 44)
     end
 end
 
 function Achievements.drawList()
     local title = "CONQUISTAS"
-    love.graphics.setColor(1, 1, 0, 1); love.graphics.setFont(love.graphics.newFont(24))
+    love.graphics.setColor(1, 1, 0, 1); love.graphics.setFont(utils.getFont(24))
     love.graphics.print(title, (love.graphics.getWidth() - love.graphics.getFont():getWidth(title)) / 2, 50)
 
-    love.graphics.setFont(love.graphics.newFont(14))
+    love.graphics.setFont(utils.getFont(14))
     local y = 120
     for id, def in pairs(DEFS) do
         local unlocked = state.unlocked[id]
@@ -119,9 +119,9 @@ function Achievements.drawList()
         love.graphics.print(status .. " " .. def.title, 60, y)
         
         love.graphics.setColor(0.7, 0.7, 0.7, 1)
-        love.graphics.setFont(love.graphics.newFont(10))
+        love.graphics.setFont(utils.getFont(10))
         love.graphics.print(def.desc, 90, y + 16)
-        love.graphics.setFont(love.graphics.newFont(14))
+        love.graphics.setFont(utils.getFont(14))
         y = y + 50
     end
     love.graphics.setColor(1, 1, 1, 1)
