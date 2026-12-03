@@ -95,17 +95,17 @@ function Shop.draw()
     -- Título
     local title = "LOJA DE MELHORIAS"
     love.graphics.setColor(1, 1, 0, 1)
-    love.graphics.setFont(love.graphics.newFont(24))
+    love.graphics.setFont(utils.getFont(24))
     love.graphics.print(title, (love.graphics.getWidth() - love.graphics.getFont():getWidth(title)) / 2, 40)
 
     -- Moedas
     love.graphics.setColor(1, 0.8, 0, 1)
-    love.graphics.setFont(love.graphics.newFont(18))
+    love.graphics.setFont(utils.getFont(18))
     local coinText = "Moedas: " .. state.coins
     love.graphics.print(coinText, (love.graphics.getWidth() - love.graphics.getFont():getWidth(coinText)) / 2, 80)
 
     -- Lista de itens
-    love.graphics.setFont(love.graphics.newFont(14))
+    love.graphics.setFont(utils.getFont(14))
     local startY = 150
     for i, item in ipairs(ITEMS) do
         local purchased = state.purchased[item.id]
@@ -130,10 +130,10 @@ function Shop.draw()
         love.graphics.print(item.title, 60, y)
         
         love.graphics.setColor(0.7, 0.7, 0.7, 1)
-        love.graphics.setFont(love.graphics.newFont(10))
+        love.graphics.setFont(utils.getFont(10))
         love.graphics.print(item.desc, 60, y + 20)
         
-        love.graphics.setFont(love.graphics.newFont(14))
+        love.graphics.setFont(utils.getFont(14))
         
         if purchased then
             love.graphics.setColor(0, 1, 0, 1)
@@ -147,13 +147,13 @@ function Shop.draw()
     -- Mensagem de erro
     if errorTimer > 0 then
         love.graphics.setColor(1, 0, 0, math.min(1, errorTimer))
-        love.graphics.setFont(love.graphics.newFont(12))
+        love.graphics.setFont(utils.getFont(12))
         love.graphics.print(errorMessage, (love.graphics.getWidth() - love.graphics.getFont():getWidth(errorMessage)) / 2, 420)
     end
 
     -- Instruções
     love.graphics.setColor(1, 1, 1, 1)
-    love.graphics.setFont(love.graphics.newFont(12))
+    love.graphics.setFont(utils.getFont(12))
     love.graphics.print("Setas: Navegar | Enter: Comprar | ESC: Voltar", 20, 550)
 end
 
