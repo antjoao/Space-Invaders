@@ -1,0 +1,3 @@
+-r requirements.txt
+pytest>=8.0
+lupa>=2.6
